@@ -181,7 +181,7 @@ yourself:
   server, check stderr for what the server is actually printing before
   assuming `mcp-audit` is broken.
 - These reference servers negotiated protocol version `2025-11-25` against
-  our `mcp` SDK dependency (pinned `>=2.1.1`) with no handshake errors —
+  our `mcp` SDK dependency (pinned `>=2.1.1` at the time of testing) with no handshake errors —
   useful confirmation that `mcp-audit` isn't quietly coupled to only the
   toy servers it ships with.
 
@@ -679,7 +679,7 @@ Everything above connects over stdio (`mcp-audit` spawning a local
 subprocess). `mcp-audit` also speaks the remote transport defined by the
 MCP spec (2025-06-18) — Streamable HTTP, the successor to the older,
 SSE-only transport from the 2024-11-05 spec — confirmed directly against
-the installed `mcp` Python SDK (pinned `>=2.1.1`), which exposes it as
+the installed `mcp` Python SDK (pinned `>=2.3.0`), which exposes it as
 `mcp.client.streamable_http.streamable_http_client` on the client side and
 `MCPServer.run(transport="streamable-http")` on the server side. A target
 is detected as remote automatically: if what follows `--` is a single

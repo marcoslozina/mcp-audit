@@ -142,7 +142,7 @@ don't rely on it catching every case — get the order right instead.
 These aren't hypothetical — they cost real debugging time during this
 project's development. Don't repeat them.
 
-1. **`mcp` SDK v2.1.1 uses snake_case attributes, not the wire format's
+1. **`mcp` SDK v2.x uses snake_case attributes, not the wire format's
    camelCase.** The MCP JSON-RPC wire protocol uses `inputSchema`,
    `mimeType`, etc., but the Python SDK's parsed objects expose
    `tool.input_schema`, `resource.mime_type`, and so on. If you're adding a
@@ -154,7 +154,7 @@ project's development. Don't repeat them.
 2. **The `mcp` SDK's remote transport is Streamable HTTP, not SSE.** The
    MCP spec (2025-06-18) replaced the older 2024-11-05 HTTP+SSE transport
    with Streamable HTTP as the recommended remote transport. The installed
-   `mcp` SDK (`>=2.1.1`) implements both: `mcp.client.streamable_http` /
+   `mcp` SDK (`>=2.3.0`) implements both: `mcp.client.streamable_http` /
    `MCPServer.run(transport="streamable-http")` for the current spec, and
    `mcp.client.sse` for the legacy one. `mcp-audit`'s HTTP support
    (`parser.inspect_http_server`) uses Streamable HTTP exclusively — if you

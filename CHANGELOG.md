@@ -85,6 +85,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   against `examples/evil_server.py`, both confirmed in the Actions log
   before the workflow was removed and the `v1` tag was cut. See the
   README's "Use the reusable mcp-audit GitHub Action" section.
+- **`unicode-concealment` script/range allowlist (opt-in)**: `scan
+  --script-allowlist` flags characters outside printable ASCII, common
+  typographic punctuation and the Latin script in tool/resource/prompt
+  descriptions, as `medium` findings that do not gate CI. Text is
+  NFC-normalized before checking, and TAG-block and known-invisible
+  characters are left to the existing denylist, so they are not reported
+  twice. Off by default: a survey of two third-party servers found false
+  positives on legitimate box-drawing characters in one of them. Pass the
+  flag before `--`, like the other options.
+
+### Security
+
+- Cleared 53 open Dependabot alerts (1 critical, 18 high, 29 moderate, 5
+  low). Runtime: `pyjwt` 2.13.0 to 2.15.1, `mcp` 2.1.1 to 2.3.0 and
+  `opentelemetry-api` 1.44.0 to 1.46.1. Dev only, via `pre-commit`:
+  `virtualenv` 21.7.5 to 21.16.0 and `filelock` 3.32.4 to 4.3.3.
+- The `mcp` minimum is now `>=2.3.0` (was `>=2.1.1`), so a fresh resolve
+  cannot pick a release with the reported vulnerabilities.
 
 ### Documentation
 
