@@ -23,6 +23,7 @@ from rich.console import Console
 from rich.table import Table
 
 from mcp_audit.checks import ALL_CHECKS, CheckOutcome, Finding, RugPullCheck, compute_default_server_id
+from mcp_audit.checks.unicode_concealment import UnicodeConcealmentCheck
 from mcp_audit.parser import ServerSnapshot, inspect_target_sync
 
 _SEVERITY_ORDER = ["critical", "high", "medium", "low"]
@@ -56,7 +57,13 @@ _STATUS_STYLE = {
 # place — Click has no way to reject it (everything after `--` is legally
 # the server's argv), so we detect it heuristically and warn instead of
 # silently doing nothing. See README "Flag order" section.
-_MCPAUDIT_OWN_FLAGS = {"--source-dir", "--server-id", "--update-baseline", "--format"}
+_MCPAUDIT_OWN_FLAGS = {
+    "--source-dir",
+    "--server-id",
+    "--update-baseline",
+    "--format",
+    "--script-allowlist",
+}
 
 
 def _warn_misplaced_flags(args: list[str]) -> None:
@@ -227,6 +234,7 @@ def _run_scan_report(
     source_dir: Path | None,
     server_id: str | None,
     update_baseline: bool,
+    script_allowlist: bool = False,
 ) -> dict:
     """Connect to the target server, run every check, and return the report.
 
@@ -256,7 +264,15 @@ def _run_scan_report(
     resolved_server_id = server_id or compute_default_server_id(command_parts[0], command_parts[1:])
 
     rug_pull_check = RugPullCheck(server_id=resolved_server_id, update_baseline=update_baseline)
-    checks_to_run: list = [*ALL_CHECKS, rug_pull_check]
+    # Only the unicode check takes an option; swap in a configured instance for it
+    # and leave every other check in ALL_CHECKS exactly as it is.
+    configured_checks = [
+        UnicodeConcealmentCheck(script_allowlist=script_allowlist)
+        if isinstance(check, UnicodeConcealmentCheck)
+        else check
+        for check in ALL_CHECKS
+    ]
+    checks_to_run: list = [*configured_checks, rug_pull_check]
 
     outcomes: list[CheckOutcome] = [check.run(snapshot, source_dir=source_dir) for check in checks_to_run]
     return _build_report(snapshot, resolved_server_id, server_id is not None, outcomes)
@@ -425,12 +441,23 @@ def _print_report_human(report: dict) -> None:
     default="human",
     help="Output format. 'json' is structured for CI/CD consumption; 'human' (default) is for terminals.",
 )
+@click.option(
+    "--script-allowlist",
+    is_flag=True,
+    default=False,
+    help=(
+        "Also flag characters outside printable ASCII, common typographic punctuation "
+        "and the Latin script in tool/resource/prompt descriptions (medium severity). "
+        "Can false-positive on legitimate multilingual or emoji copy. Off by default."
+    ),
+)
 def scan(
     server_command: tuple[str, ...],
     source_dir: Path | None,
     server_id: str | None,
     update_baseline: bool,
     output_format: str,
+    script_allowlist: bool,
 ) -> None:
     """Connect to a target MCP server, run all security checks, and print a report.
 
@@ -459,7 +486,7 @@ def scan(
     "your server is fine" outcome).
 
     IMPORTANT: mcp-audit's own options (--source-dir, --server-id,
-    --update-baseline, --format) must go BEFORE --. Anything after -- is
+    --update-baseline, --format, --script-allowlist) must go BEFORE --. Anything after -- is
     passed literally to the target server's argv, including flags that
     happen to share a name with one of ours.
 
@@ -473,7 +500,7 @@ def scan(
 
     _warn_misplaced_flags(command_parts[1:])
 
-    report = _run_scan_report(command_parts, source_dir, server_id, update_baseline)
+    report = _run_scan_report(command_parts, source_dir, server_id, update_baseline, script_allowlist=script_allowlist)
 
     if "error" in report:
         _emit_scan_error(report, output_format)

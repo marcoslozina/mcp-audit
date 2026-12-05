@@ -128,3 +128,70 @@ def test_scan_authed_http_server_without_credentials_fails_the_handshake(
     assert result.returncode == 1
     report = json.loads(result.stdout)
     assert "error" in report
+
+
+def _write_homoglyph_server(tmp_path: Path) -> Path:
+    """A tiny stdio server whose tool description contains a Cyrillic-a homoglyph.
+
+    Built with chr()/repr() rather than escape sequences so the look-alike
+    character is explicit in this source file, and written as UTF-8.
+    """
+    description = "Reverse the cha" + chr(0x0430) + "racters."
+    lines = [
+        "from mcp.server.mcpserver import MCPServer",
+        'server = MCPServer("homoglyph-server")',
+        "",
+        f"@server.tool(description={description!r})",
+        "def reverse(text: str) -> str:",
+        "    return text[::-1]",
+        "",
+        'server.run(transport="stdio")',
+    ]
+    path = tmp_path / "homoglyph_server.py"
+    path.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+    return path
+
+
+def _unicode_findings(result: subprocess.CompletedProcess[str]) -> list[dict]:
+    report = json.loads(result.stdout)
+    return [f for f in report["findings"] if f["check_id"] == "unicode-concealment"]
+
+
+def test_script_allowlist_flag_reports_homoglyph_as_medium(tmp_path: Path) -> None:
+    server = _write_homoglyph_server(tmp_path)
+
+    result = _run_cli(
+        ["scan", "--format", "json", "--script-allowlist", "--", sys.executable, str(server)],
+        baseline_dir=tmp_path,
+    )
+
+    # Medium does not gate CI: the exit code stays 0 even though the finding exists.
+    assert result.returncode == 0, result.stdout + result.stderr
+    findings = _unicode_findings(result)
+    assert [f["severity"] for f in findings] == ["medium"]
+    assert "CYRILLIC" in findings[0]["description"]
+
+
+def test_homoglyph_is_not_reported_without_script_allowlist_flag(tmp_path: Path) -> None:
+    server = _write_homoglyph_server(tmp_path)
+
+    result = _run_cli(
+        ["scan", "--format", "json", "--", sys.executable, str(server)],
+        baseline_dir=tmp_path,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _unicode_findings(result) == []
+
+
+def test_script_allowlist_flag_after_dash_dash_warns_and_is_not_applied(tmp_path: Path) -> None:
+    server = _write_homoglyph_server(tmp_path)
+
+    result = _run_cli(
+        ["scan", "--format", "json", "--", sys.executable, str(server), "--script-allowlist"],
+        baseline_dir=tmp_path,
+    )
+
+    assert "--script-allowlist" in result.stderr
+    assert "not applied" in result.stderr
+    assert _unicode_findings(result) == []
