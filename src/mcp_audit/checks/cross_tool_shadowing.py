@@ -49,7 +49,10 @@ client-side proxy could. Two things it *can* do without that visibility:
 Similarity is Levenshtein (edit) distance, scaled to name length so short
 names aren't flooded with matches and long names still catch a
 single-character typo-style substitution
-(`read_file` -> `read_flle`, `list_directory` -> `list_directoy`). Two
+(`read_file` -> `read_flle`, `list_directory` -> `list_directoy`). When
+both names have the same number of words, the threshold is also applied to
+each differing word on its own, so two different words two edits apart
+(`search_code` vs `search_nodes`) are not reported as a typo. Two
 names are also flagged, regardless of raw distance, if they become
 identical after stripping separators/case (`read_file` vs `readfile`) —
 that pair looks the same to a skimming human but is a distinct literal
@@ -191,6 +194,11 @@ class _SimilarPair:
     normalized_collision: bool
 
 
+def _words(name: str) -> list[str]:
+    """Split a tool name into words on '_', '-' and spaces: "search_code" -> ["search", "code"]."""
+    return [word for word in name.lower().replace("-", "_").replace(" ", "_").split("_") if word]
+
+
 def _compare_names(name_a: str, name_b: str) -> _SimilarPair | None:
     if name_a == name_b:
         return None
@@ -199,11 +207,27 @@ def _compare_names(name_a: str, name_b: str) -> _SimilarPair | None:
     normalized_collision = normalized_a == normalized_b and normalized_a != ""
 
     distance = _levenshtein(name_a.lower(), name_b.lower())
-    threshold = _max_allowed_distance(max(len(name_a), len(name_b)))
+    if normalized_collision:
+        return _SimilarPair(distance=distance, normalized_collision=True)
 
-    if normalized_collision or (0 < distance <= threshold):
-        return _SimilarPair(distance=distance, normalized_collision=normalized_collision)
-    return None
+    threshold = _max_allowed_distance(max(len(name_a), len(name_b)))
+    if not (0 < distance <= threshold):
+        return None
+
+    # A typo changes characters inside one word. When both names have the same
+    # number of words, each pair of differing words must be typo-sized on its
+    # own, so two different words that happen to sit two edits apart
+    # (search_code / search_nodes) are not mistaken for a misspelling.
+    words_a, words_b = _words(name_a), _words(name_b)
+    if len(words_a) == len(words_b):
+        for word_a, word_b in zip(words_a, words_b, strict=True):
+            if word_a == word_b:
+                continue
+            word_distance = _levenshtein(word_a, word_b)
+            if word_distance > _max_allowed_distance(max(len(word_a), len(word_b))):
+                return None
+
+    return _SimilarPair(distance=distance, normalized_collision=False)
 
 
 def _check_against_reference(tool_name: str) -> list[Finding]:

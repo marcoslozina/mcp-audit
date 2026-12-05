@@ -104,6 +104,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `mcp` minimum is now `>=2.3.0` (was `>=2.1.1`), so a fresh resolve
   cannot pick a release with the reported vulnerabilities.
 
+### Fixed
+
+- **cross-tool-shadowing** no longer flags two different words that sit two
+  edits apart when the rest of the name matches (`search_code` vs
+  `search_nodes`, a false positive seen on a real third-party server). When
+  both names have the same number of words, the similarity threshold is now
+  also applied to each differing word. Real typos inside one word are still
+  flagged, including the documented `read_flle` and `list_directoy` cases.
+
 ### Documentation
 
 - README: new "Closing the update blind window" section (after "Use the

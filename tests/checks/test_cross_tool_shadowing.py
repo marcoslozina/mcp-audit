@@ -118,3 +118,43 @@ def test_status_is_always_ran() -> None:
     assert outcome.status == "ran"
     assert outcome.check_id == "cross-tool-shadowing"
     assert "add" not in (outcome.reason or "")  # reason is a summary, not per-tool detail
+
+
+# --- per-word comparison --------------------------------------------------
+# The threshold used to be computed on the whole name, so two different words
+# two edits apart (search_code / search_nodes) looked like a typo. A typo is a
+# change inside one word, so the threshold now applies per word.
+
+
+def test_different_word_in_same_slot_is_not_flagged_against_reference_list() -> None:
+    # "code" and "nodes" are two different English words, two edits apart.
+    outcome = CrossToolShadowingCheck().run(_snapshot_with_tools("search_code"))
+
+    assert outcome.findings == []
+
+
+def test_different_word_in_same_slot_is_not_flagged_within_server() -> None:
+    outcome = CrossToolShadowingCheck().run(_snapshot_with_tools("save_code", "save_nodes"))
+
+    assert outcome.findings == []
+
+
+def test_one_word_typo_in_multi_word_reference_name_is_flagged() -> None:
+    # Transposition inside "directory": still a typo, still flagged.
+    outcome = CrossToolShadowingCheck().run(_snapshot_with_tools("list_directroy"))
+
+    assert len(outcome.findings) == 1
+    assert "list_directory" in outcome.findings[0].title or "list_directory" in outcome.findings[0].description
+
+
+def test_multi_character_typo_inside_one_word_is_still_flagged() -> None:
+    # Two edits inside "flille" (vs "file"): the word is long enough to allow two.
+    outcome = CrossToolShadowingCheck().run(_snapshot_with_tools("read_flille"))
+
+    assert len(outcome.findings) == 1
+
+
+def test_single_character_extension_of_reference_word_is_still_flagged() -> None:
+    outcome = CrossToolShadowingCheck().run(_snapshot_with_tools("search_filez"))
+
+    assert len(outcome.findings) == 1
