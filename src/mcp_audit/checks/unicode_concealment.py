@@ -67,22 +67,25 @@ TAG_BLOCK_END = 0xE007F
 # so their presence is still suspicious in this context — just labeled
 # for what it is rather than lumped in with the TAG-block technique.
 _SUSPICIOUS_INVISIBLE_CHARS: dict[str, str] = {
-    "​": "ZERO WIDTH SPACE",
-    "‌": "ZERO WIDTH NON-JOINER",
-    "‍": "ZERO WIDTH JOINER",
-    "⁠": "WORD JOINER",
-    "﻿": "ZERO WIDTH NO-BREAK SPACE / BOM",
-    "­": "SOFT HYPHEN",
-    "᠎": "MONGOLIAN VOWEL SEPARATOR",
-    "‪": "LEFT-TO-RIGHT EMBEDDING (bidi override)",
-    "‫": "RIGHT-TO-LEFT EMBEDDING (bidi override)",
-    "‬": "POP DIRECTIONAL FORMATTING (bidi override)",
-    "‭": "LEFT-TO-RIGHT OVERRIDE (bidi override)",
-    "‮": "RIGHT-TO-LEFT OVERRIDE (bidi override)",
-    "⁦": "LEFT-TO-RIGHT ISOLATE (bidi override)",
-    "⁧": "RIGHT-TO-LEFT ISOLATE (bidi override)",
-    "⁨": "FIRST STRONG ISOLATE (bidi override)",
-    "⁩": "POP DIRECTIONAL ISOLATE (bidi override)",
+    chr(cp): name
+    for cp, name in (
+        (0x180E, "MONGOLIAN VOWEL SEPARATOR"),
+        (0x200B, "ZERO WIDTH SPACE"),
+        (0x200C, "ZERO WIDTH NON-JOINER"),
+        (0x200D, "ZERO WIDTH JOINER"),
+        (0x202A, "LEFT-TO-RIGHT EMBEDDING (bidi override)"),
+        (0x202B, "RIGHT-TO-LEFT EMBEDDING (bidi override)"),
+        (0x202C, "POP DIRECTIONAL FORMATTING (bidi override)"),
+        (0x202D, "LEFT-TO-RIGHT OVERRIDE (bidi override)"),
+        (0x202E, "RIGHT-TO-LEFT OVERRIDE (bidi override)"),
+        (0x2060, "WORD JOINER"),
+        (0x2066, "LEFT-TO-RIGHT ISOLATE (bidi override)"),
+        (0x2067, "RIGHT-TO-LEFT ISOLATE (bidi override)"),
+        (0x2068, "FIRST STRONG ISOLATE (bidi override)"),
+        (0x2069, "POP DIRECTIONAL ISOLATE (bidi override)"),
+        (0xAD, "SOFT HYPHEN"),
+        (0xFEFF, "ZERO WIDTH NO-BREAK SPACE / BOM"),
+    )
 }
 
 
