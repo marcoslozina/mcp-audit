@@ -45,6 +45,7 @@ from you."
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,6 +84,48 @@ _SUSPICIOUS_INVISIBLE_CHARS: dict[str, str] = {
     "⁨": "FIRST STRONG ISOLATE (bidi override)",
     "⁩": "POP DIRECTIONAL ISOLATE (bidi override)",
 }
+
+
+# Script/range allowlist (opt-in, see UnicodeConcealmentCheck.script_allowlist).
+# "Expected" for plain product copy means: printable ASCII, a few whitespace
+# controls, common typographic punctuation, and letters from the Latin script
+# (so accented Spanish/Portuguese/French text passes). Anything else is
+# reported at "medium", because legitimate multilingual copy also lands here.
+_ALLOWED_CONTROL_CHARS = frozenset(chr(cp) for cp in (0x09, 0x0A, 0x0D))  # tab, LF, CR
+_ALLOWED_TYPOGRAPHIC_CHARS = frozenset(
+    chr(cp)
+    for cp in (
+        0x00A0,  # no-break space
+        0x00AB,  # left guillemet
+        0x00BB,  # right guillemet
+        0x00B7,  # middle dot
+        0x2013,  # en dash
+        0x2014,  # em dash
+        0x2018,  # left single quote
+        0x2019,  # right single quote
+        0x201A,  # single low-9 quote
+        0x201B,  # single high-reversed-9 quote
+        0x201C,  # left double quote
+        0x201D,  # right double quote
+        0x201E,  # double low-9 quote
+        0x201F,  # double high-reversed-9 quote
+        0x2022,  # bullet
+        0x2026,  # horizontal ellipsis
+    )
+)
+
+
+def _is_in_expected_range(ch: str) -> bool:
+    if ch in _ALLOWED_CONTROL_CHARS or ch in _ALLOWED_TYPOGRAPHIC_CHARS:
+        return True
+    if " " <= ch <= "~":
+        return True
+    if unicodedata.category(ch).startswith("L"):
+        return unicodedata.name(ch, "").startswith("LATIN ")
+    # Combining marks, other scripts, symbols, emoji, and stray controls all
+    # land here. Text is NFC-normalized before this runs, so an accent that
+    # has a precomposed form never shows up as a bare combining mark.
+    return False
 
 
 @dataclass
@@ -144,11 +187,19 @@ class UnicodeConcealmentCheck(Check):
     check_id = CHECK_ID
     name = "Unicode tag-block / invisible-character concealment"
 
+    def __init__(self, script_allowlist: bool = False) -> None:
+        """script_allowlist: also flag characters outside the expected Latin/ASCII
+        range. Off by default, so the denylist-only behavior is unchanged."""
+        self.script_allowlist = script_allowlist
+
     def run(self, snapshot: ServerSnapshot, source_dir: Path | None = None) -> CheckOutcome:
         findings: list[Finding] = []
 
         for item in _iter_texts(snapshot):
             location = f"{item.kind}:{item.name}"
+
+            if self.script_allowlist:
+                findings.extend(self._out_of_range_findings(item, location))
 
             tag_runs = _find_tag_runs(item.text)
             for run in tag_runs:
@@ -210,3 +261,39 @@ class UnicodeConcealmentCheck(Check):
             status="ran",
             findings=findings,
         )
+
+    def _out_of_range_findings(self, item: _NamedText, location: str) -> list[Finding]:
+        """One finding per distinct out-of-range codepoint in an item.
+
+        Skips TAG-block and known-invisible characters: the denylist pass already
+        reports those at "critical", and reporting them twice adds noise.
+        """
+        normalized = unicodedata.normalize("NFC", item.text)
+        counts: dict[str, int] = {}
+        for ch in normalized:
+            if _is_tag_char(ch) or ch in _SUSPICIOUS_INVISIBLE_CHARS:
+                continue
+            if not _is_in_expected_range(ch):
+                counts[ch] = counts.get(ch, 0) + 1
+
+        findings: list[Finding] = []
+        for ch, count in counts.items():
+            char_name = unicodedata.name(ch, "UNNAMED")
+            codepoint = f"U+{ord(ch):04X}"
+            findings.append(
+                Finding(
+                    severity="medium",
+                    check_id=self.check_id,
+                    title=f"Character outside expected Latin range in {item.kind} description",
+                    description=(
+                        f"Found {count} occurrence(s) of {char_name} ({codepoint}) in this "
+                        f"{item.kind}'s description. This is outside printable ASCII, common "
+                        "typographic punctuation and the Latin script. It is not necessarily "
+                        "malicious: legitimate multilingual or emoji copy triggers this too. "
+                        "Review it, and treat it as a concealment signal only together with "
+                        "other findings."
+                    ),
+                    location=location,
+                )
+            )
+        return findings
