@@ -851,6 +851,11 @@ uv run mcp-audit scan --server-id my-server -- python path/to/target_server.py
 # legitimate, accept it as the new baseline:
 uv run mcp-audit scan --server-id my-server --update-baseline -- python path/to/target_server.py
 
+# Also flag characters outside the Latin script in tool/resource/prompt
+# descriptions (opt-in, reported as medium; can false-positive on multilingual
+# or emoji copy):
+uv run mcp-audit scan --script-allowlist -- python path/to/target_server.py
+
 # Machine-readable output, for CI/CD:
 uv run mcp-audit scan --format json -- python path/to/target_server.py
 ```
@@ -861,7 +866,7 @@ reported, `0` otherwise — drop it straight into a CI pipeline as a gate.
 ### ⚠ Flag order matters
 
 `mcp-audit`'s own options (`--source-dir`, `--server-id`,
-`--update-baseline`, `--format`) must go **before** `--`. Everything after
+`--update-baseline`, `--format`, `--script-allowlist`) must go **before** `--`. Everything after
 `--` is the target server's command line, passed through literally —
 including anything that happens to share a name with one of `mcp-audit`'s
 flags.
@@ -1103,8 +1108,11 @@ Still ahead:
 - Integration with the official MCP registry (scan-on-publish / scan-on-list)
 - Hosted dashboard: fleet-wide scanning, scheduled re-scans, Slack/email
   alerting on drift (the paid layer of the open-core model)
-- `unicode-concealment`: script/range allowlist mode as a complement to the
-  existing denylist. Today the check flags characters from a curated,
+- `unicode-concealment`: script/range allowlist, shipped as opt-in
+  (`scan --script-allowlist`, off by default, medium severity). Still open:
+  the default-on decision, which needs a false-positive survey against real
+  third-party servers first. The proposal, as a complement to the existing
+  denylist. Today the check flags characters from a curated,
   known-bad list — the TAG block plus a specific set of invisible/bidi
   characters. The proposal is to also flag, by default, any character
   falling outside the Unicode script/range expected for a description's
