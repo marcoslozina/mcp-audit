@@ -18,6 +18,28 @@ sitting on top of it — including a concealment technique that hides
 instructions from human reviewers while an LLM tokenizer still reads them
 perfectly.
 
+### Quick start
+
+```bash
+git clone https://github.com/marcoslozina/mcp-audit && cd mcp-audit
+uv sync
+uv run mcp-audit scan -- python examples/evil_server.py     # exits 1: critical finding
+uv run mcp-audit scan -- https://example.com/mcp            # or scan a remote server
+```
+
+| What it checks | Runs on |
+|---|---|
+| Invisible Unicode prompt injection ⭐ | stdio and remote |
+| Tool poisoning (visible instructions) | stdio and remote |
+| Cross-tool name shadowing / typosquatting | stdio and remote |
+| Rug pulls (tool definitions changed after approval) | stdio and remote |
+| Hardcoded secrets, code injection, path traversal | Python source (`--source-dir`) |
+| Plaintext HTTP, unauthenticated discovery | remote (`http(s)://`) only |
+
+Exit code `1` on any critical/high finding, so it drops straight into CI. Every report ends with a coverage table, so "0 findings" never hides "we didn't look."
+
+Full usage: [Usage](#usage) · CI: [Using mcp-audit in CI](#using-mcp-audit-in-ci) · Checks table: [Checks implemented](#checks-implemented).
+
 This is the free, open-core CLI. A hosted dashboard (fleet-wide scanning,
 scheduled re-scans, alerting) is planned as a paid layer on top — the CLI
 itself will always stay free and open source.
@@ -80,6 +102,9 @@ $ echo $?
 That description looked like `"Reverse the characters of the given
 text."` in every tool listing. `mcp-audit` is one of the only scanners
 that checks for this class of attack at all.
+
+<details>
+<summary><b>Case studies: real runs against official reference servers and a vulnerable training lab</b> (expand)</summary>
 
 ## Try it against a real MCP server
 
@@ -777,6 +802,8 @@ of extra work, but it doesn't exercise any different code in
 `mcp-audit` itself (the check only reads the URL scheme mcp-audit already
 resolved; TLS termination itself is `httpx`/`uvicorn`'s job, not
 mcp-audit's), so it wasn't judged worth the extra setup for this pass.
+
+</details>
 
 ## Install
 
