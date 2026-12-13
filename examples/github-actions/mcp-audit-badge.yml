@@ -96,7 +96,7 @@ jobs:
           key: mcp-audit-baselines-${{ runner.os }}
 
       # mcp-audit is not published to PyPI yet — install straight from its
-      # GitHub repo. Once/if it ships to PyPI, replace with: pip install mcp-audit
+      # GitHub repo. Once/if it ships to PyPI, replace with: pip install mcp-scan-audit
       - name: Install mcp-audit
         run: pip install git+https://github.com/marcoslozina/mcp-audit.git
 

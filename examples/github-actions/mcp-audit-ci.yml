@@ -78,7 +78,7 @@ jobs:
 
       # mcp-audit is not published to PyPI yet (early-stage project) — install
       # it straight from its GitHub repo. Once/if it ships to PyPI, replace
-      # this with: pip install mcp-audit
+      # this with: pip install mcp-scan-audit
       # You could use `uv` instead of pip here (uv pip install ...) if your
       # own project already standardizes on uv; pip needs no extra setup
       # step, so it's used here to keep this example minimal.
