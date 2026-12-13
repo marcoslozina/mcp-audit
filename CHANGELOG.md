@@ -145,6 +145,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so the "expected range" needs careful definition before defaulting this
   on. Surfaced via community feedback on r/mcp.
 
+## [0.1.1] - 2026-12-13
+
+First PyPI release. The `v0.1.0` tag was pushed before the release workflow existed, so it was never published.
+
 ## [0.1.0] - 2026-08-27
 
 Initial public release: a CLI that connects to an MCP server over stdio,
@@ -237,5 +241,6 @@ snapshot.
   `CONTRIBUTING.md` (stale placeholders, an inaccurate workflow count, an
   incorrect claim about how `ruff` is installed).
 
-[Unreleased]: https://github.com/marcoslozina/mcp-audit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/marcoslozina/mcp-audit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/marcoslozina/mcp-audit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/marcoslozina/mcp-audit/releases/tag/v0.1.0
