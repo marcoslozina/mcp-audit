@@ -147,7 +147,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.1] - 2026-12-13
 
-First PyPI release. The `v0.1.0` tag was pushed before the release workflow existed, so it was never published.
+First PyPI release, published as `mcp-scan-audit` because `mcp-audit` is taken on PyPI by an unrelated project. The `mcp-audit` command is unchanged. The `v0.1.0` tag was pushed before the release workflow existed, so it was never published.
 
 ## [0.1.0] - 2026-08-27
 

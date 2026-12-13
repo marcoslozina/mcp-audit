@@ -814,7 +814,13 @@ mcp-audit's), so it wasn't judged worth the extra setup for this pass.
 
 ## Install
 
-Not published to PyPI yet — this is early-stage. Clone and run from source:
+Install from PyPI. The distribution is `mcp-scan-audit`; the command stays `mcp-audit`:
+
+```bash
+pip install mcp-scan-audit
+```
+
+Or clone and run from source:
 
 ```bash
 git clone https://github.com/marcoslozina/mcp-audit
@@ -822,7 +828,7 @@ cd mcp-audit
 uv sync
 ```
 
-(or, without `uv`: `pip install -e .`)
+(from source, without `uv`: `pip install -e .`)
 
 ## Usage
 
@@ -968,8 +974,7 @@ Copy it into your own MCP server's repo (e.g.
 `.github/workflows/mcp-audit.yml`) and replace the placeholder server
 start command. It covers:
 
-- Installing `mcp-audit` from this repo via `pip install
-  git+https://github.com/marcoslozina/mcp-audit.git` (not on PyPI yet).
+- Installing `mcp-scan-audit` from PyPI with `pip install mcp-scan-audit`, or from this repo with `pip install git+https://github.com/marcoslozina/mcp-audit.git`.
 - Running `mcp-audit scan --format json` against your server and letting
   its exit code fail the job — GitHub Actions does this automatically on a
   non-zero exit code.
@@ -997,8 +1002,7 @@ Action. Drop one line into your own workflow instead:
     # server-id: 'my-server' # optional — stable rug-pull baseline key
 ```
 
-It installs Python + `uv`, installs `mcp-audit` from this repo (not on PyPI
-yet, same as above), runs `mcp-audit scan --format json` against your
+It installs Python + `uv`, installs `mcp-audit` from PyPI (`mcp-scan-audit`) or from this repo (see above), runs `mcp-audit scan --format json` against your
 `server-command`, uploads the JSON report as a workflow artifact named
 `mcp-audit-report`, and fails the step whenever `mcp-audit` itself exits
 non-zero — the same critical/high gate described above, no extra logic
