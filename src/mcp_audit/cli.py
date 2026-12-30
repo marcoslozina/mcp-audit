@@ -20,6 +20,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from mcp_audit.checks import ALL_CHECKS, CheckOutcome, Finding, RugPullCheck, compute_default_server_id
@@ -348,17 +349,20 @@ def _build_badge(report: dict) -> dict:
 
 
 def _print_report_human(report: dict) -> None:
-    console = Console()
+    # Names, locations and descriptions can come from the server being scanned.
+    # Escape them, or a hostile server could use rich markup to hide text in
+    # its own report, or crash it with an unbalanced tag.
+    console = Console(emoji=False)
     server = report["server"]
 
-    console.print(f"[bold]Server:[/bold] {server['name']} (version {server['version'] or 'unknown'})")
+    console.print(f"[bold]Server:[/bold] {escape(server['name'])} (version {escape(server['version'] or 'unknown')})")
     console.print(f"[bold]Transport:[/bold] {server['transport']}")
     server_id_note = (
         ""
         if report["server_id_explicit"]
         else " [grey62](auto-derived from launch command; pass --server-id to pin it)[/grey62]"
     )
-    console.print(f"[bold]Server ID[/bold] (rug-pull baseline key): {report['server_id']}{server_id_note}")
+    console.print(f"[bold]Server ID[/bold] (rug-pull baseline key): {escape(report['server_id'])}{server_id_note}")
     console.print()
 
     findings = report["findings"]
@@ -372,9 +376,10 @@ def _print_report_human(report: dict) -> None:
             style = _SEVERITY_STYLE[severity]
             console.print(f"[{style}]{severity.upper()} ({len(sev_findings)})[/{style}]")
             for finding in sev_findings:
-                console.print(f"  [{style}]• [{finding['check_id']}] {finding['title']}[/{style}]")
-                console.print(f"    location: {finding['location']}")
-                console.print(f"    {finding['description']}")
+                label = escape(f"[{finding['check_id']}] {finding['title']}")
+                console.print(f"  [{style}]• {label}[/{style}]")
+                console.print(f"    location: {escape(finding['location'])}")
+                console.print(f"    {escape(finding['description'])}")
             console.print()
 
     # Coverage table at the end, on purpose: "what did we actually check"
@@ -390,7 +395,7 @@ def _print_report_human(report: dict) -> None:
         detail = check["reason"] or (
             "no findings" if check["finding_count"] == 0 else f"{check['finding_count']} finding(s)"
         )
-        table.add_row(f"{check['name']} ({check['check_id']})", f"[{style}]{status_label}[/{style}]", detail)
+        table.add_row(f"{check['name']} ({check['check_id']})", f"[{style}]{status_label}[/{style}]", escape(detail))
     console.print(table)
 
     summary = report["summary"]
