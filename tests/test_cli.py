@@ -18,6 +18,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from mcp_audit.cli import _print_report_human
+
 REPO_ROOT = Path(__file__).parent.parent
 
 
@@ -54,6 +58,48 @@ def test_scan_evil_server_exits_one(tmp_path: Path) -> None:
 
     assert result.returncode == 1, result.stdout + result.stderr
     assert "FAIL" in result.stdout
+
+
+def test_scan_human_report_shows_the_check_id(tmp_path: Path) -> None:
+    result = _run_cli(["scan", "--", sys.executable, "examples/evil_server.py"], baseline_dir=tmp_path)
+
+    assert "[unicode-concealment]" in result.stdout
+
+
+def test_human_report_prints_server_controlled_markup_literally(capsys: pytest.CaptureFixture[str]) -> None:
+    hostile = "[conceal]hidden[/conceal] [/red] :warning:"
+    report = {
+        "server": {"name": hostile, "version": hostile, "transport": "stdio"},
+        "server_id": hostile,
+        "server_id_explicit": True,
+        "findings": [
+            {
+                "severity": "critical",
+                "check_id": "unicode-concealment",
+                "title": hostile,
+                "location": hostile,
+                "description": hostile,
+            }
+        ],
+        "checks": [
+            {
+                "check_id": "rug-pull-detection",
+                "name": "Rug-pull detection",
+                "status": "ran",
+                "reason": "[/red]",
+                "finding_count": 0,
+            }
+        ],
+        "summary": {"critical": 1, "high": 0, "medium": 0, "low": 0},
+    }
+
+    _print_report_human(report)
+
+    # Whitespace is dropped because rich wraps long lines.
+    output = "".join(capsys.readouterr().out.split())
+    # Name, version, server id, title, location, description.
+    assert output.count("".join(hostile.split())) == 6
+    assert "[/red]│" in output
 
 
 def test_scan_format_json_produces_valid_report(tmp_path: Path) -> None:

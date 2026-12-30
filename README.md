@@ -15,7 +15,7 @@
 ![pre-commit](https://img.shields.io/badge/pre--commit-FAB040?logo=pre-commit&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-**Detect what other MCP scanners miss.**
+**Catch what a human reviewer can't see.**
 
 `mcp-audit` is an open-source security scanner for [MCP](https://modelcontextprotocol.io)
 (Model Context Protocol) servers. It connects to a target server the same
@@ -107,8 +107,8 @@ $ echo $?
 ```
 
 That description looked like `"Reverse the characters of the given
-text."` in every tool listing. `mcp-audit` is one of the only scanners
-that checks for this class of attack at all.
+text."` in every tool listing. `mcp-audit` reads
+the raw characters, so it finds the payload and prints it decoded.
 
 <details>
 <summary><b>Case studies: real runs against official reference servers and a vulnerable training lab</b> (expand)</summary>
@@ -396,7 +396,7 @@ read the warning rather than assuming silence means it worked.
 
 | Check | What it detects | Status |
 |---|---|---|
-| **Unicode concealment** ⭐ | Payloads hidden in tool/resource/prompt descriptions via the Unicode TAG block or invisible/bidi-override characters — invisible to a human approving the tool, fully readable by an LLM tokenizer. This is `mcp-audit`'s differentiator: few if any other MCP scanners check for it today. | Always runs |
+| **Unicode concealment** ⭐ | Payloads hidden in tool/resource/prompt descriptions via the Unicode TAG block or invisible/bidi-override characters — invisible to a human approving the tool, fully readable by an LLM tokenizer. | Always runs |
 | **Tool poisoning (visible text)** | Plain, visible prompt-injection instructions in tool/resource/prompt descriptions — the OWASP MCP03:2025 / Invariant Labs "tool poisoning" pattern in the cases that don't rely on Unicode concealment: prompt-override directives ("ignore previous instructions"), directives telling the model to hide what it's doing from the user, imperative pre/post-conditions ("you must first read X"), conditional hidden redirection ("if the query contains X, you must..."), `<IMPORTANT>`/`<HIDDEN>`-style instruction-wrapper pseudo-tags, and sensitive-file-path + exfiltration-verb co-occurrence. **Heuristic text-pattern matching on English prose, not program analysis** — real false-positive/false-negative risk by design; see `checks/tool_poisoning.py`'s module docstring. | Always runs |
 | **Cross-tool shadowing** | A tool whose name is suspiciously similar — but not identical — to a well-known tool from the official filesystem/git/fetch/memory MCP reference servers, or to another tool on the same server. Covers the "similar name"/"namespace pollution" vectors of the SAFE-MCP-cataloged SAF-T1301 "Cross-Server Tool Shadowing" technique. Levenshtein-distance heuristic, scaled to name length; an exact match against a reference name is not flagged (that's just correctly implementing the well-known tool). **`mcp-audit` inspects one server per scan and has no visibility into other servers connected in the same live agent session** — it approximates "a name an agent probably already trusts" with a curated reference list instead of observing a second server directly; see `checks/cross_tool_shadowing.py`'s module docstring for what this can and can't catch. | Always runs |
 | **Hardcoded secrets** | Vendor API key formats (AWS, OpenAI, Google, GitHub, Slack, private keys), secret-like variable assignments, and high-entropy string literals in the server's source. | Runs only with `--source-dir` (requires source access `tools/list` can't provide) |
