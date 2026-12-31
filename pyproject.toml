@@ -24,6 +24,11 @@ dependencies = [
     "rich>=13.7.0",
 ]
 
+[project.urls]
+Homepage = "https://www.marcoslozina.com"
+Repository = "https://github.com/marcoslozina/mcp-audit"
+Issues = "https://github.com/marcoslozina/mcp-audit/issues"
+
 [project.scripts]
 mcp-audit = "mcp_audit:main"
 
